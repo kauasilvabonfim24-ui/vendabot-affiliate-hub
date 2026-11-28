@@ -330,6 +330,7 @@ export type Database = {
           cta: string | null
           id: string
           image_url: string | null
+          image_urls: string[]
           link: string
           name: string
           old_price: number
@@ -345,6 +346,7 @@ export type Database = {
           cta?: string | null
           id?: string
           image_url?: string | null
+          image_urls?: string[]
           link: string
           name: string
           old_price?: number
@@ -360,6 +362,7 @@ export type Database = {
           cta?: string | null
           id?: string
           image_url?: string | null
+          image_urls?: string[]
           link?: string
           name?: string
           old_price?: number

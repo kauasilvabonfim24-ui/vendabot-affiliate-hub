@@ -7,6 +7,7 @@ export type Product = {
   price: number;
   link: string;
   image_url: string | null;
+  image_urls?: string[] | null;
   category: string | null;
   cta?: string | null;
   source?: string | null;

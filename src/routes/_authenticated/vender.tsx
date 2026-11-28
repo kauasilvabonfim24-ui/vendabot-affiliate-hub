@@ -16,6 +16,8 @@ export const Route = createFileRoute("/_authenticated/vender")({
   component: VenderPage,
 });
 
+const MAX_PHOTOS = 6;
+
 const CATEGORIAS = ["Celulares", "Eletrônicos", "Informática", "Casa e móveis", "Moda", "Veículos e peças", "Esportes", "Infantil", "Outros"];
 
 function VenderPage() {
@@ -31,7 +33,7 @@ function VenderPage() {
   const [city, setCity] = useState("");
   const [phone, setPhone] = useState("");
   const [description, setDescription] = useState("");
-  const [image, setImage] = useState("");
+  const [images, setImages] = useState<string[]>([]);
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
 
@@ -50,16 +52,24 @@ function VenderPage() {
   }
 
   async function onFile(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    if (!file) return;
+    const files = Array.from(e.target.files ?? []);
+    e.target.value = "";
+    if (!files.length) return;
+    const room = MAX_PHOTOS - images.length;
+    if (room <= 0) { toast.error(`Máximo de ${MAX_PHOTOS} fotos.`); return; }
+    if (files.length > room) toast.warning(`Só cabem mais ${room} foto(s); as demais foram ignoradas.`);
     setUploading(true);
     try {
       const { data } = await supabase.auth.getUser();
       if (!data.user) throw new Error("Sessão expirada, faça login de novo.");
-      const path = `${data.user.id}/${Date.now()}.${file.name.split(".").pop()}`;
-      const { error } = await supabase.storage.from("product-images").upload(path, file);
-      if (error) throw error;
-      setImage(supabase.storage.from("product-images").getPublicUrl(path).data.publicUrl);
+      const urls: string[] = [];
+      for (const [i, file] of files.slice(0, room).entries()) {
+        const path = `${data.user.id}/${Date.now()}-${i}.${file.name.split(".").pop()}`;
+        const { error } = await supabase.storage.from("product-images").upload(path, file);
+        if (error) throw error;
+        urls.push(supabase.storage.from("product-images").getPublicUrl(path).data.publicUrl);
+      }
+      setImages((prev) => [...prev, ...urls].slice(0, MAX_PHOTOS));
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Erro ao enviar foto");
     } finally { setUploading(false); }
@@ -83,7 +93,8 @@ function VenderPage() {
         old_price: prices.max,
         price: prices.mid,
         link: whatsappLink(digits, name.trim()),
-        image_url: image || null,
+        image_url: images[0] ?? null,
+        image_urls: images,
         category,
         cta: text,
         source: "manual",
@@ -91,7 +102,7 @@ function VenderPage() {
       if (error) throw error;
       qc.invalidateQueries({ queryKey: ["products"] });
       toast.success("Produto cadastrado! O VendaBot já pode anunciar nos seus horários.");
-      setName(""); setReference(""); setMax(""); setMid(""); setMin(""); setDetails(""); setDescription(""); setImage("");
+      setName(""); setReference(""); setMax(""); setMid(""); setMin(""); setDetails(""); setDescription(""); setImages([]);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Erro ao salvar");
     } finally { setSaving(false); }
@@ -177,13 +188,27 @@ function VenderPage() {
 
         <aside className="space-y-4">
           <div className="rounded-xl border border-border bg-card p-4">
-            <Label>Foto do produto</Label>
-            <label className="mt-2 flex aspect-square cursor-pointer items-center justify-center overflow-hidden rounded-lg border border-dashed border-border bg-secondary/40">
-              {image ? <img src={image} alt="Foto do produto" className="h-full w-full object-cover" />
-                : uploading ? <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
-                : <span className="flex flex-col items-center gap-1 text-xs text-muted-foreground"><Photo className="h-6 w-6" />Toque para enviar</span>}
-              <input type="file" accept="image/*" className="hidden" onChange={onFile} />
-            </label>
+            <Label>Fotos do produto ({images.length}/{MAX_PHOTOS})</Label>
+            <p className="mt-1 text-xs text-muted-foreground">Recomendado: 4 a 6 fotos (frente, verso, detalhes e defeitos, se houver). A primeira é a capa do anúncio.</p>
+            <div className="mt-2 grid grid-cols-3 gap-2">
+              {images.map((url, i) => (
+                <div key={url} className="relative aspect-square overflow-hidden rounded-lg border border-border">
+                  <img src={url} alt={`Foto ${i + 1}`} className="h-full w-full object-cover" />
+                  {i === 0 && <span className="absolute left-1 top-1 rounded bg-primary px-1.5 text-[10px] font-semibold text-primary-foreground">Capa</span>}
+                  <button type="button" aria-label={`Remover foto ${i + 1}`} onClick={() => setImages((p) => p.filter((u) => u !== url))}
+                    className="absolute right-1 top-1 flex h-6 w-6 items-center justify-center rounded-full bg-background/80 text-xs">✕</button>
+                  {i > 0 && <button type="button" onClick={() => setImages((p) => [url, ...p.filter((u) => u !== url)])}
+                    className="absolute inset-x-1 bottom-1 rounded bg-background/80 py-0.5 text-[10px]">Tornar capa</button>}
+                </div>
+              ))}
+              {images.length < MAX_PHOTOS && (
+                <label className="flex aspect-square cursor-pointer items-center justify-center rounded-lg border border-dashed border-border bg-secondary/40">
+                  {uploading ? <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+                    : <span className="flex flex-col items-center gap-1 text-[11px] text-muted-foreground"><Photo className="h-5 w-5" />Adicionar</span>}
+                  <input type="file" accept="image/*" multiple className="hidden" onChange={onFile} disabled={uploading} />
+                </label>
+              )}
+            </div>
             {prices.mid > 0 && (
               <div className="mt-3 text-sm">
                 {prices.max > prices.mid && <p className="text-xs text-muted-foreground line-through">{brl(prices.max)}</p>}
