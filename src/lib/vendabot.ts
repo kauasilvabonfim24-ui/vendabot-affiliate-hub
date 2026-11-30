@@ -11,6 +11,13 @@ export type Product = {
   category: string | null;
   cta?: string | null;
   source?: string | null;
+  min_price?: number | null;
+  product_condition?: string | null;
+  sale_details?: string | null;
+  sale_city?: string | null;
+  contact_phone?: string | null;
+  sale_status?: string;
+  sold_at?: string | null;
   created_at: string;
 };
 
@@ -51,14 +58,16 @@ export const PLATFORMS = [
 ] as const;
 
 export const platformLabel = (platform: string | null | undefined) =>
-  platform === "vendadireta" ? "Venda direta" :
-  PLATFORMS.find((p) => p.value === platform)?.label ?? "Shopee";
+  platform === "vendadireta"
+    ? "Venda direta"
+    : (PLATFORMS.find((p) => p.value === platform)?.label ?? "Shopee");
 
 // Descobre a plataforma pelo link colado (links curtos de afiliado também)
 export function detectPlatformFromLink(link: string): string | null {
   const l = link.toLowerCase();
   if (l.includes("shopee") || l.includes("shope.ee")) return "shopee";
-  if (l.includes("mercadolivre") || l.includes("mercadolibre") || l.includes("meli.la")) return "mercadolivre";
+  if (l.includes("mercadolivre") || l.includes("mercadolibre") || l.includes("meli.la"))
+    return "mercadolivre";
   if (l.includes("tiktok")) return "tiktokshop";
   return null;
 }
@@ -126,11 +135,19 @@ const FALLBACK_OPENER = openers[0]!;
 const FALLBACK_CLOSER = closers[0]!;
 
 export function generateSalesMessage(product: Product, variation = 0, style?: MessageStyle) {
+  if (product.platform === "vendadireta") {
+    const description =
+      product.cta?.trim() || `📦 *${product.name}*\n💰 ${brl(Number(product.price))}`;
+    return `${description}\n\n📲 Fale comigo no WhatsApp:\n${product.link}`;
+  }
+
   const off = discountPercent(Number(product.old_price), Number(product.price));
   const openerPool = style ? openers.filter((o) => o.style === style) : openers;
   const closerPool = style ? closers.filter((c) => c.style === style) : closers;
-  const opener = (openerPool.length ? openerPool[variation % openerPool.length] : undefined) ?? FALLBACK_OPENER;
-  const closer = (closerPool.length ? closerPool[variation % closerPool.length] : undefined) ?? FALLBACK_CLOSER;
+  const opener =
+    (openerPool.length ? openerPool[variation % openerPool.length] : undefined) ?? FALLBACK_OPENER;
+  const closer =
+    (closerPool.length ? closerPool[variation % closerPool.length] : undefined) ?? FALLBACK_CLOSER;
   return [
     `${opener.text} — ${platformLabel(product.platform)}`,
     "",
@@ -148,7 +165,11 @@ export function generateSalesMessage(product: Product, variation = 0, style?: Me
 export type SalesMessageVariant = { message: string; style: MessageStyle };
 
 /** Gera várias variações de uma vez, sem repetir combinação de estilo dentro do lote. Zero custo — tudo local. */
-export function generateSalesMessages(product: Product, count = 3, seedOffset = 0): SalesMessageVariant[] {
+export function generateSalesMessages(
+  product: Product,
+  count = 3,
+  seedOffset = 0,
+): SalesMessageVariant[] {
   const idxs = pickIndices(openers.length, count, seedOffset);
   return idxs.map((i) => ({
     message: generateSalesMessage(product, i),

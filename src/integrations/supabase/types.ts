@@ -326,48 +326,69 @@ export type Database = {
       products: {
         Row: {
           category: string | null
+          contact_phone: string | null
           created_at: string
           cta: string | null
           id: string
           image_url: string | null
           image_urls: string[]
           link: string
+          min_price: number | null
           name: string
           old_price: number
           platform: string
           price: number
+          product_condition: string | null
+          sale_city: string | null
+          sale_details: string | null
+          sale_status: string
+          sold_at: string | null
           source: string
           updated_at: string
           user_id: string
         }
         Insert: {
           category?: string | null
+          contact_phone?: string | null
           created_at?: string
           cta?: string | null
           id?: string
           image_url?: string | null
           image_urls?: string[]
           link: string
+          min_price?: number | null
           name: string
           old_price?: number
           platform?: string
           price?: number
+          product_condition?: string | null
+          sale_city?: string | null
+          sale_details?: string | null
+          sale_status?: string
+          sold_at?: string | null
           source?: string
           updated_at?: string
           user_id: string
         }
         Update: {
           category?: string | null
+          contact_phone?: string | null
           created_at?: string
           cta?: string | null
           id?: string
           image_url?: string | null
           image_urls?: string[]
           link?: string
+          min_price?: number | null
           name?: string
           old_price?: number
           platform?: string
           price?: number
+          product_condition?: string | null
+          sale_city?: string | null
+          sale_details?: string | null
+          sale_status?: string
+          sold_at?: string | null
           source?: string
           updated_at?: string
           user_id?: string

@@ -9,7 +9,13 @@ import {
 } from "@tabler/icons-react";
 import { toast } from "sonner";
 import { useProducts } from "@/hooks/use-vendabot";
-import { generateSalesMessages, type Product, type SalesMessageVariant, styleLabel } from "@/lib/vendabot";
+import {
+  generateSalesMessages,
+  type Product,
+  type SalesMessageVariant,
+  styleLabel,
+} from "@/lib/vendabot";
+import { asSaleStatus } from "@/lib/venda-direta";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
@@ -22,6 +28,8 @@ export const Route = createFileRoute("/_authenticated/preview-ia")({
       { name: "description", content: "Simule a mensagem de venda gerada pelo agente de IA." },
       { property: "og:title", content: "Preview IA — VendaBot" },
       { property: "og:description", content: "Veja como o bot escreve suas ofertas." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: PreviewPage,
@@ -98,7 +106,9 @@ function VariantCard({ variant, index }: { variant: SalesMessageVariant; index: 
       <div className="rounded-xl bg-[#eef2e9] p-4 dark:bg-background">
         <WhatsAppBubble message={text} onChange={setText} editable />
       </div>
-      <p className="mt-2 text-xs text-muted-foreground">Variação {index + 1} — edite o texto acima se quiser ajustar antes de enviar.</p>
+      <p className="mt-2 text-xs text-muted-foreground">
+        Variação {index + 1} — edite o texto acima se quiser ajustar antes de enviar.
+      </p>
     </div>
   );
 }
@@ -109,8 +119,15 @@ function PreviewPage() {
   const [seed, setSeed] = useState(0);
   const [generated, setGenerated] = useState(false);
 
-  const product = products?.find((p) => p.id === productId);
-  const hasProducts = (products?.length ?? 0) > 0;
+  const availableProducts = useMemo(
+    () =>
+      (products ?? []).filter(
+        (p) => p.platform !== "vendadireta" || asSaleStatus(p.sale_status) === "active",
+      ),
+    [products],
+  );
+  const product = availableProducts.find((p) => p.id === productId);
+  const hasProducts = availableProducts.length > 0;
   const activeProduct = product ?? (hasProducts ? undefined : DEMO_PRODUCT);
 
   const variants = useMemo(() => {
@@ -134,7 +151,8 @@ function PreviewPage() {
       <header>
         <h1 className="text-3xl pwa:text-xl! font-bold">Preview IA</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Simulação das mensagens que o agente vai enviar nos grupos — veja como fica antes de ativar.
+          Simulação das mensagens que o agente vai enviar nos grupos — veja como fica antes de
+          ativar.
         </p>
       </header>
 
@@ -152,7 +170,7 @@ function PreviewPage() {
               className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
             >
               <option value="">Selecione um produto...</option>
-              {(products ?? []).map((p) => (
+              {availableProducts.map((p) => (
                 <option key={p.id} value={p.id}>
                   {p.name}
                 </option>
@@ -167,7 +185,7 @@ function PreviewPage() {
 
         {!hasProducts && (
           <p className="mt-3 text-sm text-muted-foreground">
-            Nenhum produto cadastrado ainda — abaixo está um exemplo pra você ver como funciona. {" "}
+            Nenhum produto cadastrado ainda — abaixo está um exemplo pra você ver como funciona.{" "}
             <Link to="/produtos" className="text-primary hover:underline">
               Cadastrar seu primeiro produto
             </Link>
